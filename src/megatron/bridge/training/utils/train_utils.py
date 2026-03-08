@@ -330,6 +330,7 @@ def training_log(
     global_state: GlobalState,
     history_wct: list,
     model: list[MegatronModule],
+    muon_learning_rate: Optional[float] = None,
 ) -> bool:
     """Log training stats (losses, learning rate, timings, etc.).
 
@@ -491,6 +492,11 @@ def training_log(
         writer.add_scalar("learning-rate vs samples", learning_rate, train_state.consumed_train_samples)
         if wandb_writer:
             wandb_writer.log({"learning-rate": learning_rate}, iteration)
+        if muon_learning_rate is not None:
+            writer.add_scalar("muon-learning-rate", muon_learning_rate, iteration)
+            writer.add_scalar("muon-learning-rate vs samples", muon_learning_rate, train_state.consumed_train_samples)
+            if wandb_writer:
+                wandb_writer.log({"muon-learning-rate": muon_learning_rate}, iteration)
         # if config.optimizer.decoupled_lr is not None:
         #     writer.add_scalar("decoupled-learning-rate", decoupled_learning_rate, iteration)
         if global_state.train_state.skipped_train_samples > 0:
@@ -550,6 +556,28 @@ def training_log(
         if config.model.moe_z_loss_coeff is not None:
             track_names.append("z_loss")
         track_names.append("expert_max_violation")
+        track_names.append("tokens_per_expert_avg")
+        track_names.append("tokens_per_expert_std")
+        track_names.append("tokens_per_expert_max")
+        track_names.append("tokens_per_expert_min")
+        track_names.append("std_score_for_experts")
+        track_names.append("median_score_for_experts")
+        track_names.append("max_score_for_experts")
+        track_names.append("min_score_for_experts")
+        track_names.append("std_score_all_experts")
+        track_names.append("median_score_all_experts")
+        track_names.append("max_score_all_experts")
+        track_names.append("min_score_all_experts")
+        if config.model.moe_router_enable_expert_bias:
+            track_names.append("mean_all_experts_bias")
+            track_names.append("std_all_experts_bias")
+            track_names.append("max_all_experts_bias")
+            track_names.append("min_all_experts_bias")
+        track_names.append("global_tokens_per_expert_avg")
+        track_names.append("global_tokens_per_expert_std")
+        track_names.append("global_tokens_per_expert_max")
+        track_names.append("global_tokens_per_expert_min")
+        track_names.append("global_expert_max_violation")
 
         if config.model.is_hybrid_model:
             layers = config.model.hybrid_override_pattern.count('E')
@@ -630,6 +658,8 @@ def training_log(
 
         # Decoupled_learning_rate should be not None only on first and last pipeline stage.
         log_string += f" learning rate: {learning_rate:.6E} |"
+        if muon_learning_rate is not None:
+            log_string += f" muon learning rate: {muon_learning_rate:.6E} |"
         # if config.optimizer.decoupled_lr is not None and (
         #     parallel_state.is_pipeline_first_stage() or parallel_state.is_pipeline_last_stage()
         # ):

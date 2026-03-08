@@ -423,11 +423,14 @@ def train(
             params_norm = calc_params_l2_norm(model, model_config, use_megatron_fsdp=config.dist.use_megatron_fsdp)
         learning_rate = None
         decoupled_learning_rate = None
+        muon_learning_rate = None
         for param_group in optimizer.param_groups:
             if len(param_group) == 0:
                 continue
-            if param_group["is_decoupled_lr"]:
+            if param_group.get("is_decoupled_lr"):
                 decoupled_learning_rate = param_group["lr"]
+            elif config.optimizer.muon_lr is not None and param_group.get('max_lr') == config.optimizer.muon_lr:
+                muon_learning_rate = param_group["lr"]
             else:
                 learning_rate = param_group["lr"]
         report_memory_flag = training_log(
@@ -445,6 +448,7 @@ def train(
             global_state,
             history_wct,
             model,
+            muon_learning_rate=muon_learning_rate,
         )
 
         if (

@@ -49,6 +49,8 @@ def setup_optimizer(
     """
     logging.warning(f"[DEBUG optim.setup_optimizer] optimizer_config.overlap_param_gather = {getattr(optimizer_config, 'overlap_param_gather', 'N/A')}")
     logging.warning(f"[DEBUG optim.setup_optimizer] optimizer_config id = {id(optimizer_config)}")
+    logging.warning(f"[DEBUG optim.setup_optimizer] optimizer_config.optimizer = {optimizer_config.optimizer!r}")
+    logging.warning(f"[DEBUG optim.setup_optimizer] optimizer_config.muon_lr = {optimizer_config.muon_lr!r}")
     if 'muon' in optimizer_config.optimizer:
         optimizer = get_megatron_muon_optimizer(
             optimizer_config,
