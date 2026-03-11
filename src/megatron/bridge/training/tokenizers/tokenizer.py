@@ -82,6 +82,11 @@ class MegatronTokenizer(MegatronTokenizerCore):
         return self.eos
 
     @property
+    def pad_id(self):
+        """Returns the padding token ID."""
+        return self._tokenizer.pad_token_id
+
+    @property
     def mask_id(self):
         """ID for the mask token."""
         return self.mask
