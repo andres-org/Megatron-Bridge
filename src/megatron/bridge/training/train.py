@@ -432,7 +432,10 @@ def train(
             elif config.optimizer.muon_lr is not None and param_group.get('max_lr') == config.optimizer.muon_lr:
                 muon_learning_rate = param_group["lr"]
             else:
+                # wont run if lr and muon lr are the same
                 learning_rate = param_group["lr"]
+        if config.optimizer.muon_lr == config.optimizer.lr:
+            learning_rate = muon_learning_rate
         report_memory_flag = training_log(
             loss_dict,
             total_loss_dict,

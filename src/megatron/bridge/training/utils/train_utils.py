@@ -423,8 +423,11 @@ def training_log(
 
     total_iterations = total_loss_dict[advanced_iters_key] + total_loss_dict[skipped_iters_key]
 
-    # learning rate will be None on ranks without trainable params, so we must gather across mp ranks
+    # Learning-rate stats can be None on ranks without matching trainable param groups,
+    # so gather across the model-parallel group before logging.
     learning_rate = reduce_max_stat_across_model_parallel_group(learning_rate)
+    muon_learning_rate = reduce_max_stat_across_model_parallel_group(muon_learning_rate)
+    decoupled_learning_rate = reduce_max_stat_across_model_parallel_group(decoupled_learning_rate)
     # Tensorboard values.
     # Timer requires all the ranks to call.
     if logger_config.log_timers_to_tensorboard and (iteration % logger_config.tensorboard_log_interval == 0):
@@ -488,10 +491,11 @@ def training_log(
                 wandb_writer.log(l2_report, iteration)
         if wandb_writer:
             wandb_writer.log({"samples vs steps": train_state.consumed_train_samples}, iteration)
-        writer.add_scalar("learning-rate", learning_rate, iteration)
-        writer.add_scalar("learning-rate vs samples", learning_rate, train_state.consumed_train_samples)
-        if wandb_writer:
-            wandb_writer.log({"learning-rate": learning_rate}, iteration)
+        if learning_rate is not None:
+            writer.add_scalar("learning-rate", learning_rate, iteration)
+            writer.add_scalar("learning-rate vs samples", learning_rate, train_state.consumed_train_samples)
+            if wandb_writer:
+                wandb_writer.log({"learning-rate": learning_rate}, iteration)
         if muon_learning_rate is not None:
             writer.add_scalar("muon-learning-rate", muon_learning_rate, iteration)
             writer.add_scalar("muon-learning-rate vs samples", muon_learning_rate, train_state.consumed_train_samples)
@@ -657,7 +661,8 @@ def training_log(
                 wandb_writer.log({"power/gpu": power}, iteration)
 
         # Decoupled_learning_rate should be not None only on first and last pipeline stage.
-        log_string += f" learning rate: {learning_rate:.6E} |"
+        if learning_rate is not None:
+            log_string += f" learning rate: {learning_rate:.6E} |"
         if muon_learning_rate is not None:
             log_string += f" muon learning rate: {muon_learning_rate:.6E} |"
         # if config.optimizer.decoupled_lr is not None and (
